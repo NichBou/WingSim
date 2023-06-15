@@ -8,7 +8,11 @@
 class FluidSimulator
 {
 private:
-	std::unique_ptr<Grid> simulation_grid;
+	std::unique_ptr<Grid> current_step;
+	std::unique_ptr<Grid> next_step;
+	float inverse_dt;
+
+	float get_dt();
 
 public:
 	FluidSimulator(int width, int height);
@@ -20,5 +24,8 @@ public:
 	std::vector<Cell>::iterator get_iterator_begin();
 	std::vector<Cell>::iterator get_iterator_end();
 
+	void update_velocity();
+	void projection();
+	void advection();
 };
 

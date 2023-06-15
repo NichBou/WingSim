@@ -14,8 +14,12 @@ void Cell::clear()
 
 void Cell::clear_values()
 {
-	this->up = 0;
-	this->down = 0;
-	this->left = 0;
-	this->right = 0;
+	this->v = 0;
+	this->u = 0;
+}
+
+void Cell::apply_force(float v, float u)
+{
+	this->v += v;
+	this->u += u;
 }

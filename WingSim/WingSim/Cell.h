@@ -10,11 +10,7 @@ enum CellType {
 class Cell
 {
 public:
-	std::shared_ptr<float> up;
-	std::shared_ptr<float> down;
-	std::shared_ptr<float> left;
-	std::shared_ptr<float> right;
-
+	float v, u;
 	int x, y;
 
 	CellType type = CellType::Fluid;
@@ -23,5 +19,6 @@ public:
 
 	void clear();
 	void clear_values();
+	void apply_force(float v, float u);
 };
 
