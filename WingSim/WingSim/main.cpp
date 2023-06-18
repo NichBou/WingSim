@@ -50,6 +50,11 @@ static ImGui_ImplVulkanH_Window g_MainWindowData;
 static int                      g_MinImageCount = 2;
 static bool                     g_SwapChainRebuild = false;
 
+enum SimulationView {
+	PressureView = 0,
+	SmokeView = 1
+};
+
 static void glfw_error_callback(int error, const char* description)
 {
 	fprintf(stderr, "GLFW Error %d: %s\n", error, description);
@@ -508,6 +513,7 @@ int main(int, char**)
 	// -  Window  -
 	bool show_demo_window = false;
 	bool show_debug_window = true;
+	int simulation_view = SimulationView::PressureView;
 
 	// -  Input  -
 
