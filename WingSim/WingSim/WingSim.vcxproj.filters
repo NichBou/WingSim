@@ -43,9 +43,6 @@
     <ClCompile Include="Grid.cpp">
       <Filter>sources</Filter>
     </ClCompile>
-    <ClCompile Include="Cell.cpp">
-      <Filter>sources</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\imconfig.h">
@@ -67,9 +64,6 @@
       <Filter>headers</Filter>
     </ClInclude>
     <ClInclude Include="Grid.h">
-      <Filter>headers</Filter>
-    </ClInclude>
-    <ClInclude Include="Cell.h">
       <Filter>headers</Filter>
     </ClInclude>
   </ItemGroup>

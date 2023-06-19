@@ -4,17 +4,29 @@
 #include <stdexcept>
 #include <array>
 
-#include "Cell.h"
+enum CellType {
+	Obstacle = 0,
+	Fluid = 1
+};
+
+struct Cell
+{
+	int x, y;
+	float u, v = 0;
+
+	CellType type = CellType::Fluid;
+
+	float p = 0.0f;
+};
 
 class Grid
 {
 private:
-	std::vector<Cell> another_test;
 	std::vector<Cell> grid;
 	int width, height, length;
 
 public:
-	Grid(int width, int height, int prefill_value = 0.0f);
+	Grid(int width, int height);
 	~Grid();
 
 	void clear();
@@ -24,6 +36,4 @@ public:
 	Cell& get(int x, int y);
 	std::vector<Cell>::iterator get_iterator_begin();
 	std::vector<Cell>::iterator get_iterator_end();
-
-	static int calculate_edge_count(int width, int height);
 };

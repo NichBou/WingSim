@@ -1,6 +1,6 @@
 #include "Grid.h"
 
-Grid::Grid(int width, int height, int prefill_value)
+Grid::Grid(int width, int height)
 {
 	this->width = width;
 	this->height = height;
@@ -9,12 +9,11 @@ Grid::Grid(int width, int height, int prefill_value)
 
 	this->grid.resize(length);
 
-	for (int y = 0; y < height; y++)
+	for (int _y = 0; _y < height; _y++)
 	{
-		for (int x = 0; x < width; x++)
+		for (int _x = 0; _x < width; _x++)
 		{
-			this->grid.push_back(Cell());
-			this->get(x, y).set_position(x, y);
+			this->grid.push_back(Cell { _x, _y });
 		}
 	}
 }
@@ -24,7 +23,10 @@ void Grid::clear()
 {
 	for (int i = 0; i < this->grid.size(); i++)
 	{
-		grid[i].clear();
+		grid[i].u = 0.0f;
+		grid[i].v = 0.0f;
+		grid[i].type = Fluid;
+		grid[i].p = 0.0f;
 	}
 }
 
@@ -32,7 +34,9 @@ void Grid::clear_values()
 {
 	for (int i = 0; i < this->grid.size(); i++)
 	{
-		grid[i].clear_values();
+		grid[i].u = 0.0f;
+		grid[i].v = 0.0f;
+		grid[i].p = 0.0f;
 	}
 }
 
@@ -45,9 +49,6 @@ Cell& Grid::get(int x, int y)
 {
 	int index = x + y * this->width;
 
-	if (index < 0 || index >= length)
-		throw std::out_of_range("Out of range access to grid!");
-
 	return this->grid[index];
 }
 
@@ -59,9 +60,4 @@ std::vector<Cell>::iterator Grid::get_iterator_begin()
 std::vector<Cell>::iterator Grid::get_iterator_end()
 {
 	return this->grid.end();
-}
-
-int Grid::calculate_edge_count(int width, int height)
-{
-	return 2 * width * height + width + height;
 }

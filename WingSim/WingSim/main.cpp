@@ -525,6 +525,9 @@ int main(int, char**)
 	int new_grid_size = 10;
 	float cell_size;
 
+	// -  Drawing Settings
+	int brush_size = 1;
+
 	// -  Simulation Settings
 	int timestep = 30;
 	bool simulation_playing = false;
@@ -567,7 +570,7 @@ int main(int, char**)
 		// Set Viewport Dockspace
 		ImGui::DockSpaceOverViewport(ImGui::GetMainViewport());
 
-		grid_size = fluidsim->get_simulation_size()[0];
+		grid_size = fluidsim->get_grid_size()[0];
 
 		// Demo window
 		if (show_demo_window)
@@ -615,6 +618,13 @@ int main(int, char**)
 			// Draw Settings
 
 			CustomSeperator("Draw Settings");
+
+			ImGui::SliderInt("Brush Size", &brush_size, 0, 250);
+
+			if (ImGui::Button("Clear Grid"))
+			{
+				fluidsim->clear();
+			}
 
 			ImGui::End();
 		}
