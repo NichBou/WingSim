@@ -20,7 +20,12 @@
 #include <vulkan/vulkan.h>
 #include <corecrt_math.h>
 #include <memory>
-#include "FluidSimulator.h"
+#include "Fluid.h"
+#include <string>
+#include <array>
+#include <cstdio>
+#include <chrono>
+#include <thread>
 //#include <vulkan/vulkan_beta.h>
 
 // [Win32] Our example includes a copy of glfw3.lib pre-compiled with VS2010 to maximize ease of testing and compatibility with old VS compilers.
@@ -30,7 +35,9 @@
 #pragma comment(lib, "legacy_stdio_definitions")
 #endif
 
-//#define IMGUI_UNLIMITED_FRAME_RATE
+#define IMGUI_UNLIMITED_FRAME_RATE
+#define FRAMERATE_AT_START 60
+
 #ifdef _DEBUG
 #define IMGUI_VULKAN_DEBUG_REPORT
 #endif
@@ -54,6 +61,10 @@ enum SimulationView {
 	PressureView = 0,
 	SmokeView = 1
 };
+
+std::chrono::steady_clock::time_point frame_clock;
+
+static double min_frame_delta = 1;
 
 static void glfw_error_callback(int error, const char* description)
 {
@@ -401,6 +412,11 @@ static void CustomSeperator(std::string title = "")
 	}
 }
 
+static void SetDesiredFrameRate(int fr)
+{
+	min_frame_delta = 1000.0 / (double)fr;
+}
+
 // Main code
 int main(int, char**)
 {
@@ -410,6 +426,7 @@ int main(int, char**)
 
 	// Create window with Vulkan context
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+
 	GLFWwindow* window = glfwCreateWindow(1280, 720, "Airfoil Simulator", nullptr, nullptr);
 	if (!glfwVulkanSupported())
 	{
@@ -443,6 +460,7 @@ int main(int, char**)
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
 	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;       // Enable Multi-Viewport / Platform Windows
+	io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;   // Disable Mouse Cursor Changes
 	//io.ConfigViewportsNoAutoMerge = true;
 	//io.ConfigViewportsNoTaskBarIcon = true;
 
@@ -506,6 +524,9 @@ int main(int, char**)
 		ImGui_ImplVulkan_DestroyFontUploadObjects();
 	}
 
+	// Set Framerate
+	SetDesiredFrameRate(FRAMERATE_AT_START);
+
 	ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
 	// ------  State  -------
@@ -514,37 +535,38 @@ int main(int, char**)
 	bool show_demo_window = false;
 	bool show_debug_window = true;
 	int simulation_view = SimulationView::PressureView;
+	bool show_simulation_settings = true;
 
 	// -  Input  -
-
+	int desired_frame_rate = 60;
 
 	// -  Grid Settings  -
 	int gridline_alpha = 0;
 	bool opt_enable_context_menu = true;
-	int grid_size = 10;
-	int new_grid_size = 10;
+	int grid_size = 256;
 	float cell_size;
 
 	// -  Simulation Settings
-	int timestep = 30;
 	bool simulation_playing = false;
 
-	// -  Fluid Data  -
-	std::unique_ptr<FluidSimulator> fluidsim = std::make_unique<FluidSimulator>(grid_size, grid_size);
+	// -  Fluid Data  -int width, int height, float dt, float diffusion, float viscosity
+	std::unique_ptr<Fluid> fluidsim = std::make_unique<Fluid>(grid_size, 0.2, 0, 0.0000001);
+
+	bool prev_hover = false;
 
 	// ----------------------
-
 
 	// Main loop
 	while (!glfwWindowShouldClose(window))
 	{
+		auto nextClock = std::chrono::high_resolution_clock::now();
+
 		// Poll and handle events (inputs, window resize, etc.)
 		// You can read the io.WantCaptureMouse, io.WantCaptureKeyboard flags to tell if dear imgui wants to use your inputs.
 		// - When io.WantCaptureMouse is true, do not dispatch mouse input data to your main application, or clear/overwrite your copy of the mouse data.
 		// - When io.WantCaptureKeyboard is true, do not dispatch keyboard input data to your main application, or clear/overwrite your copy of the keyboard data.
 		// Generally you may always pass all inputs to dear imgui, and hide them from your application based on those two flags.
 		glfwPollEvents();
-
 		// Resize swap chain?
 		if (g_SwapChainRebuild)
 		{
@@ -565,9 +587,7 @@ int main(int, char**)
 		ImGui::NewFrame();
 
 		// Set Viewport Dockspace
-		ImGui::DockSpaceOverViewport(ImGui::GetMainViewport());
-
-		grid_size = fluidsim->get_simulation_size()[0];
+		ImGui::DockSpaceOverViewport(ImGui::GetMainViewport());	
 
 		// Demo window
 		if (show_demo_window)
@@ -580,25 +600,35 @@ int main(int, char**)
 
 			ImGui::Checkbox("Demo Window", &show_demo_window);
 
-			ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+			ImGui::End();
+		}
+
+		// Simulation Settings Window
+		if (show_simulation_settings)
+		{
+			ImGuiWindowFlags window_flags = 0;
+			window_flags |= ImGuiWindowFlags_NoDocking;
+
+			ImGui::Begin("Simulation Settings", &show_simulation_settings, window_flags);
+
+			ImGui::Text("Simulation Settings");
+
+			ImGui::InputInt("Desired Framerate", &desired_frame_rate);
+
+			if (ImGui::Button("Load Simulation"))
+			{
+				SetDesiredFrameRate(desired_frame_rate);
+
+				show_simulation_settings = false;
+			}
+
 			ImGui::End();
 		}
 
 		// Settings Window
 		if (true)
 		{
-			ImGui::Begin("Simulation Settings");
-
-			// Simulation Settings
-
-			ImGui::Text("Simulation Settings");
-
-			ImGui::InputInt("Grid Size", &new_grid_size);
-
-			if (ImGui::Button("Apply Changes and Reload"))
-			{
-
-			}
+			ImGui::Begin("Something");
 
 			// Display Settings
 
@@ -624,11 +654,11 @@ int main(int, char**)
 		{
 			ImGui::Begin("Simulation Management");
 
-			ImGui::BeginChild("what is this text", ImVec2(0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetFontSize() * 5));
+			ImGui::BeginChild("what is this text", ImVec2(0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetFontSize() * 2));
 
 			ImGui::Text("Simulation Management");
 
-			ImGui::SliderInt("Timestep (1/x)", &timestep, 1, 100);
+			// ImGui::SliderInt("Timestep (1/x)",, 1, 100);
 
 			CustomSeperator("Play Controls");
 
@@ -655,11 +685,8 @@ int main(int, char**)
 
 			ImGui::EndChild();
 
-			ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-			ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-			ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-			ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-			ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+			ImGui::Text("Timestep  (delta)   %6.3f s        | %4.1f 1/s", fluidsim->get_delta(), 1.0f / fluidsim->get_delta());
+			ImGui::Text("Framerate (average) %6.3f ms/frame | %4.1f FPS", 1000.0f / io.Framerate, io.Framerate);
 
 			ImGui::End();
 		}
@@ -667,19 +694,20 @@ int main(int, char**)
 		// Simulation View Window
 		if (true)
 		{
-			int view = false;
-
 			ImGui::Begin("Simulation View");
 
-			ImGui::RadioButton("Pressure View", &view, 0);
+			ImGui::RadioButton("Pressure View", &simulation_view, SimulationView::PressureView);
 			ImGui::SameLine();
-			ImGui::RadioButton("Smoke View", &view, 1);
+			ImGui::RadioButton("Smoke View", &simulation_view, SimulationView::SmokeView);
 
 			CustomSeperator();
 
 			// Using InvisibleButton() as a convenience 1) it will advance the layout cursor and 2) allows us to use IsItemHovered()/IsItemActive()
 			ImVec2 canvas_p0 = ImGui::GetCursorScreenPos();      // ImDrawList API uses screen coordinates!
 			ImVec2 canvas_sz = ImGui::GetContentRegionAvail();   // Resize canvas to what's available
+
+			canvas_sz = ImVec2(256 * 3, 256 * 3);
+
 			if (canvas_sz.x < 50.0f) canvas_sz.x = 50.0f;
 			if (canvas_sz.y < 50.0f) canvas_sz.y = 50.0f;
 
@@ -703,6 +731,9 @@ int main(int, char**)
 			const bool is_hovered = ImGui::IsItemHovered(); // Hovered
 			const bool is_active = ImGui::IsItemActive();   // Held
 
+			if (is_hovered != prev_hover)
+				glfwSetInputMode(window, GLFW_CURSOR, is_hovered ? GLFW_CURSOR_HIDDEN : GLFW_CURSOR_NORMAL);
+
 			// This will catch our interactions
 			const ImVec2 mouse_pos(
 				(io.MousePos.x - canvas_p0.x) / cell_size, 
@@ -710,12 +741,21 @@ int main(int, char**)
 			);
 
 			// React to click on canvas
-			if (is_hovered)
+			/*if (is_hovered)
 			{
 				if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
 					fluidsim->set_obstacle_cell(mouse_pos.x, mouse_pos.y);
 				else if (ImGui::IsMouseDown(ImGuiMouseButton_Right))
 					fluidsim->set_fluid_cell(mouse_pos.x, mouse_pos.y);
+			}*/
+
+			if (is_hovered)
+			{
+				if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
+				{
+					fluidsim->add_density(mouse_pos.x, mouse_pos.y, 1.0f);
+					fluidsim->add_velocity(mouse_pos.x, mouse_pos.y, 1.0f, 0.0f);
+				}
 			}
 
 			draw_list->PushClipRect(canvas_p0, canvas_p1, true);
@@ -730,7 +770,7 @@ int main(int, char**)
 			}
 
 			// Draw cells
-			auto begin = fluidsim->get_iterator_begin();
+			/*auto begin = fluidsim->get_iterator_begin();
 			auto end = fluidsim->get_iterator_end();
 
 			for (auto cell = begin; cell != end; ++cell)
@@ -741,40 +781,65 @@ int main(int, char**)
 					draw_list->AddRectFilled(p0, ImVec2(p0.x + cell_size, p0.y + cell_size), IM_COL32_BLACK);
 				}
 			}
+			*/
+
+			// Draw cells
+			for (int y = 0; y < grid_size; y++)
+			{
+				for (int x = 0; x < grid_size; x++)
+				{
+					double d = fluidsim->get_density(x, y);
+
+					ImVec2 p0(canvas_p0.x + x * cell_size, canvas_p0.y + y * cell_size);
+					draw_list->AddRectFilled(p0, ImVec2(p0.x + cell_size, p0.y + cell_size), IM_COL32(d * 255, d * 255, d * 255, 255));
+				}
+			}
+
 
 			// Draw Cell Cursor
 			if (is_hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Right))
 			{
 				ImVec2 p0(canvas_p0.x + int(mouse_pos.x) * cell_size, canvas_p0.y + int(mouse_pos.y) * cell_size);
-				draw_list->AddRectFilled(p0, ImVec2(p0.x + cell_size, p0.y + cell_size), IM_COL32_BLACK);
+				draw_list->AddRectFilled(p0, ImVec2(p0.x + cell_size, p0.y + cell_size), IM_COL32_WHITE);
 			}
 			
 			draw_list->PopClipRect();
 
+			prev_hover = is_hovered;
+
 			ImGui::End();
 		}
 
-		// Rendering
-		ImGui::Render();
-		ImDrawData* main_draw_data = ImGui::GetDrawData();
-		const bool main_is_minimized = (main_draw_data->DisplaySize.x <= 0.0f || main_draw_data->DisplaySize.y <= 0.0f);
-		wd->ClearValue.color.float32[0] = clear_color.x * clear_color.w;
-		wd->ClearValue.color.float32[1] = clear_color.y * clear_color.w;
-		wd->ClearValue.color.float32[2] = clear_color.z * clear_color.w;
-		wd->ClearValue.color.float32[3] = clear_color.w;
-		if (!main_is_minimized)
-			FrameRender(wd, main_draw_data);
-
-		// Update and Render additional Platform Windows
-		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+		// Render and present
 		{
-			ImGui::UpdatePlatformWindows();
-			ImGui::RenderPlatformWindowsDefault();
-		}
+			// Rendering
+			ImGui::Render();
+			ImDrawData* main_draw_data = ImGui::GetDrawData();
+			const bool main_is_minimized = (main_draw_data->DisplaySize.x <= 0.0f || main_draw_data->DisplaySize.y <= 0.0f);
+			wd->ClearValue.color.float32[0] = clear_color.x * clear_color.w;
+			wd->ClearValue.color.float32[1] = clear_color.y * clear_color.w;
+			wd->ClearValue.color.float32[2] = clear_color.z * clear_color.w;
+			wd->ClearValue.color.float32[3] = clear_color.w;
+			if (!main_is_minimized)
+				FrameRender(wd, main_draw_data);
 
-		// Present Main Platform Window
-		if (!main_is_minimized)
-			FramePresent(wd);
+			// Update and Render additional Platform Windows
+			if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+			{
+				ImGui::UpdatePlatformWindows();
+				ImGui::RenderPlatformWindowsDefault();
+			}
+
+			// Present Main Platform Window
+			if (!main_is_minimized)
+				FramePresent(wd);
+		}
+		
+		// Simulate fluid
+		fluidsim->step();
+
+		auto spinStart = std::chrono::high_resolution_clock::now();
+		while ((std::chrono::high_resolution_clock::now() - spinStart).count() / 1e9 < (min_frame_delta - 1.0) / 1e3);
 	}
 
 	// Cleanup

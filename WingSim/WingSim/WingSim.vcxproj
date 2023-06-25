@@ -172,7 +172,7 @@
     <ClCompile Include="..\..\backends\imgui_impl_glfw.cpp" />
     <ClCompile Include="..\..\backends\imgui_impl_vulkan.cpp" />
     <ClCompile Include="Cell.cpp" />
-    <ClCompile Include="FluidSimulator.cpp" />
+    <ClCompile Include="Fluid.cpp" />
     <ClCompile Include="Grid.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
@@ -183,7 +183,7 @@
     <ClInclude Include="..\..\backends\imgui_impl_glfw.h" />
     <ClInclude Include="..\..\backends\imgui_impl_vulkan.h" />
     <ClInclude Include="Cell.h" />
-    <ClInclude Include="FluidSimulator.h" />
+    <ClInclude Include="Fluid.h" />
     <ClInclude Include="Grid.h" />
   </ItemGroup>
   <ItemGroup>

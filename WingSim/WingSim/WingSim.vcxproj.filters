@@ -37,7 +37,7 @@
     <ClCompile Include="..\..\backends\imgui_impl_vulkan.cpp">
       <Filter>sources</Filter>
     </ClCompile>
-    <ClCompile Include="FluidSimulator.cpp">
+    <ClCompile Include="Fluid.cpp">
       <Filter>sources</Filter>
     </ClCompile>
     <ClCompile Include="Grid.cpp">
@@ -63,7 +63,7 @@
     <ClInclude Include="..\..\backends\imgui_impl_vulkan.h">
       <Filter>sources</Filter>
     </ClInclude>
-    <ClInclude Include="FluidSimulator.h">
+    <ClInclude Include="Fluid.h">
       <Filter>headers</Filter>
     </ClInclude>
     <ClInclude Include="Grid.h">
